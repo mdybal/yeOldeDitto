@@ -8,7 +8,7 @@ A fast, lightweight clipboard history manager for Windows, inspired by [Ditto](h
 - Has instant text search and filters
 - Shows images as thumbnails and lets you filter them by size, format and source app
 
-> Status: early development. See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+> Status: early development. See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) and [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md).
 
 ## Tech stack
 

@@ -1,0 +1,68 @@
+<Window x:Class="MyDitto.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="myDitto Settings"
+        Width="440" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="13"
+        ShowInTaskbar="True">
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,12,8" />
+            </Style>
+            <Style TargetType="TextBox">
+                <Setter Property="Margin" Value="0,0,0,8" />
+                <Setter Property="Padding" Value="3,2" />
+            </Style>
+        </Grid.Resources>
+
+        <TextBlock Grid.Row="0" Text="Hotkey" />
+        <TextBox Grid.Row="0" Grid.Column="1" x:Name="HotkeyBox" IsReadOnly="True"
+                 IsReadOnlyCaretVisible="False" PreviewKeyDown="HotkeyBox_PreviewKeyDown"
+                 ToolTip="Click here and press the new key combination" />
+
+        <TextBlock Grid.Row="1" Text="History size" />
+        <TextBox Grid.Row="1" Grid.Column="1" x:Name="MaxItemsBox" Width="80" HorizontalAlignment="Left" />
+
+        <TextBlock Grid.Row="2" Text="On Enter / click" />
+        <ComboBox Grid.Row="2" Grid.Column="1" x:Name="PasteModeBox" Margin="0,0,0,8">
+            <ComboBoxItem Content="Paste into the previous window" />
+            <ComboBoxItem Content="Copy to the clipboard only" />
+        </ComboBox>
+
+        <TextBlock Grid.Row="3" Text="Max text size (MB)" />
+        <TextBox Grid.Row="3" Grid.Column="1" x:Name="MaxTextBox" Width="80" HorizontalAlignment="Left" />
+
+        <TextBlock Grid.Row="4" Text="Max image size (MB)" />
+        <TextBox Grid.Row="4" Grid.Column="1" x:Name="MaxImageBox" Width="80" HorizontalAlignment="Left" />
+
+        <TextBlock Grid.Row="5" Text="Ignore apps" VerticalAlignment="Top" Margin="0,3,12,8" />
+        <TextBox Grid.Row="5" Grid.Column="1" x:Name="ExcludedBox" Height="72" AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap"
+                 ToolTip="Process names, one per line (for example: KeePass)" />
+
+        <CheckBox Grid.Row="6" Grid.Column="1" x:Name="AutostartBox" Content="Start with Windows" Margin="0,4,0,12" />
+
+        <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="OK" Width="80" IsDefault="True" Click="Ok_Click" Margin="0,0,8,0" />
+            <Button Content="Cancel" Width="80" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

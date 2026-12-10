@@ -1,0 +1,144 @@
+<Window x:Class="MyDitto.App.Views.PopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="myDitto"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        Width="440" Height="520" MinWidth="240" MinHeight="160"
+        Background="{DynamicResource PopupBackground}"
+        BorderBrush="{DynamicResource PopupBorder}"
+        BorderThickness="1"
+        Foreground="{DynamicResource PrimaryText}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="RowStyle" TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0,3,8,3" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                    <Setter Property="Background" Value="{DynamicResource AltRowBackground}" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource HoverBackground}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SelectedBackground}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SelectedText}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="RowTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Number, Mode=OneTime}" FontSize="11"
+                           Foreground="{DynamicResource MutedText}"
+                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,1,0,0" />
+                <TextBlock Grid.Column="1" Text="{Binding Text, Mode=OneTime}"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding TextVisibility, Mode=OneTime}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            Visibility="{Binding ImageVisibility, Mode=OneTime}">
+                    <Image Source="{Binding Thumbnail, Mode=OneTime}" MaxHeight="48" MaxWidth="120"
+                           Stretch="Uniform" StretchDirection="DownOnly"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="{Binding Label, Mode=OneTime}" Foreground="{DynamicResource MutedText}"
+                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ListBox x:Name="List" Grid.Row="0"
+                 BorderThickness="0" Background="Transparent" Focusable="False"
+                 ItemContainerStyle="{StaticResource RowStyle}"
+                 ItemTemplate="{StaticResource RowTemplate}"
+                 AlternationCount="2" SelectionMode="Single"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 VirtualizingPanel.ScrollUnit="Item"
+                 ScrollViewer.CanContentScroll="True"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 PreviewMouseLeftButtonUp="List_PreviewMouseLeftButtonUp"
+                 PreviewMouseRightButtonDown="List_PreviewMouseRightButtonDown">
+            <ListBox.ContextMenu>
+                <ContextMenu x:Name="RowMenu" Opened="RowMenu_Opened" Closed="RowMenu_Closed">
+                    <MenuItem Header="Paste" InputGestureText="Enter" Click="MenuPaste_Click" />
+                    <MenuItem Header="Paste as plain text" InputGestureText="Shift+Enter" Click="MenuPastePlain_Click" />
+                    <MenuItem Header="Copy only" Click="MenuCopy_Click" />
+                    <MenuItem x:Name="SaveImageItem" Header="Save image as…" Click="MenuSaveImage_Click" />
+                    <MenuItem Header="Delete" InputGestureText="Del" Click="MenuDelete_Click" />
+                    <Separator />
+                    <MenuItem Header="Clear history…" Click="MenuClear_Click" />
+                </ContextMenu>
+            </ListBox.ContextMenu>
+        </ListBox>
+
+        <TextBlock x:Name="EmptyText" Grid.Row="0" Text="Nothing here yet"
+                   Foreground="{DynamicResource MutedText}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+
+        <!-- Preview (UI-7): opened with Space, closed with Space or Esc -->
+        <Border x:Name="PreviewPanel" Grid.Row="0" Visibility="Collapsed"
+                Background="{DynamicResource PopupBackground}">
+            <DockPanel>
+                <TextBlock x:Name="PreviewDetails" DockPanel.Dock="Bottom" FontSize="11" TextWrapping="Wrap"
+                           Foreground="{DynamicResource MutedText}" Margin="8,4,8,6" />
+                <ScrollViewer x:Name="PreviewScroll" Focusable="False" Padding="8,6,8,2"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid>
+                        <TextBlock x:Name="PreviewText" TextWrapping="Wrap" />
+                        <Image x:Name="PreviewImage" Stretch="Uniform" StretchDirection="DownOnly"
+                               HorizontalAlignment="Left" VerticalAlignment="Top"
+                               RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Grid>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource SearchBorder}" Background="{DynamicResource SearchBackground}">
+            <Grid>
+                <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent"
+                         Foreground="{DynamicResource PrimaryText}" CaretBrush="{DynamicResource PrimaryText}"
+                         Padding="4,5" TextChanged="SearchBox_TextChanged" />
+                <Border x:Name="FilterLabel" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Margin="0,0,6,0" Padding="6,1" CornerRadius="3" IsHitTestVisible="False"
+                        Background="{DynamicResource LabelBackground}" Visibility="Collapsed">
+                    <TextBlock x:Name="FilterLabelText" FontSize="11" Foreground="{DynamicResource MutedText}" />
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
