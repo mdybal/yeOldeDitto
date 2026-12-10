@@ -1,0 +1,26 @@
+# myDitto
+
+A fast, lightweight clipboard history manager for Windows, inspired by [Ditto](https://github.com/sabrogden/Ditto).
+
+- Lives in the system tray and records everything you copy or cut
+- Keeps the last 1000 items
+- Opens a searchable history popup with **Ctrl+`**
+- Has instant text search and filters
+- Shows images as thumbnails and lets you filter them by size, format and source app
+
+> Status: early development. See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+
+## Tech stack
+
+C# · .NET 8 · WPF · SQLite
+
+## Prerequisites
+
+- Windows 10 (1809 or later) or Windows 11, x64
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0): `winget install Microsoft.DotNet.SDK.8`
+
+## Build
+
+```powershell
+dotnet build
+```
