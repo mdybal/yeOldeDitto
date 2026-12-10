@@ -1,6 +1,6 @@
 # myDitto – Requirements Overview
 
-> Status: Draft v0.2 · Last updated: 2026-12-10
+> Status: Draft v0.3 · Last updated: 2026-12-10
 
 ## 1. Purpose
 
@@ -23,11 +23,21 @@ showing up as an opaque `CF_DIB` entry.
 - Be fast: the popup appears immediately and search keeps up with typing.
 - Live in the system tray with a small memory and CPU footprint.
 
+### Design principles
+The popup should feel like Ditto's: a plain list of clips with a search box, and nothing
+else. It doesn't have to match Ditto exactly, but these come first, in this order:
+1. **Speed**: opening, searching and pasting all feel instant.
+2. **Simplicity**: no toolbars, icons or panels that aren't needed. When in doubt, leave it out.
+3. **Clarity**: each row shows the content itself, so the user recognizes the clip at a glance.
+4. **Minimalism**: extra details (source app, time, size) appear only on request (UI-7).
+
 ### Non-goals (v1)
 - Intercepting or replacing the system Ctrl+C / Ctrl+X / Ctrl+V keystrokes.
 - Network sync between machines (Ditto has this; it's out of scope for v1).
 - OCR or AI-based image content search. These are possible later (see §10).
 - Platforms other than Windows 10/11.
+- Importing history from an existing Ditto database (STO-7 is deferred until after v1).
+- Time-based expiry of items. History is limited only by item count (STO-2).
 
 ## 3. Technology
 
@@ -66,12 +76,12 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 | ID    | Requirement | Pri |
 |-------|-------------|-----|
 | STO-1 | Persist history with a **hybrid store** so it survives restarts: a SQLite database (`%LOCALAPPDATA%\myDitto\history.db`) for the index, metadata and small payloads, plus a folder of blob files (`%LOCALAPPDATA%\myDitto\blobs\`) for large payloads. See §6.1. | M |
-| STO-2 | Keep at most **N = 1000** items (configurable). When the limit is exceeded, delete the oldest unpinned items, including their blob files. | M |
+| STO-2 | Keep at most **N = 1000** items (configurable). When the limit is exceeded, delete the oldest items, including their blob files. | M |
 | STO-3 | Store images losslessly as PNG. Also store a pre-generated thumbnail (max 256 px on the long side), always inline in SQLite. | M |
-| STO-4 | Users can pin items. Pinned items are never evicted automatically and appear first or in their own section. | S |
-| STO-5 | Users can delete one item, or clear all unpinned items from the popup or tray menu. | M |
+| STO-4 | *Removed in v0.3: pinning is dropped for now (see §9).* | — |
+| STO-5 | Users can delete one item, or clear the whole history from the popup or tray menu. | M |
 | STO-6 | Write to the database and blob files on a background thread. SQLite runs in WAL mode. | M |
-| STO-7 | Import history from an existing Ditto database (`Ditto.db`). | C |
+| STO-7 | Import history from an existing Ditto database (`Ditto.db`). Not in v1. | C |
 | STO-8 | Save any payload larger than **64 KB** (adjustable constant) as a blob file instead of inline in the database. Name the file after the SHA-256 hash of its content, so identical content is stored only once. | M |
 | STO-9 | Write in a crash-safe order. Write the blob to a temp file, flush it, and rename it into place, and only then commit the database row. On delete, commit the row removal first, then delete files that are no longer referenced. | M |
 | STO-10 | At startup, clean up in the background when idle. Delete blob files that no database row references, and remove rows whose blob file is missing (logging each one). | M |
@@ -82,14 +92,15 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 | ID    | Requirement | Pri |
 |-------|-------------|-----|
 | UI-1  | A global hotkey, **Ctrl+`** by default (`RegisterHotKey`, `MOD_CONTROL \| MOD_NOREPEAT`, `VK_OEM_3`), opens the popup. The hotkey can be changed. If registration fails, the app shows a tray notification. | M |
-| UI-2  | The popup appears near the mouse cursor or caret (configurable), stays on top, takes keyboard focus, and puts focus in the search box. | M |
-| UI-3  | The list shows the newest items first. Each row shows a one-line text preview (or a thumbnail for images), a type icon, the source app and a relative time. | M |
+| UI-2  | The popup appears centered on the active monitor (the one that contains the foreground window), stays on top and takes keyboard focus. It is a list of clips with a single search box at the bottom, which has focus. There is no toolbar or filter bar. | M |
+| UI-3  | The list shows the newest items first. Each row shows only the content: up to 2 lines of text, or a small thumbnail with a short label (IMG-1). The first 9 rows show their number (1–9) in a narrow left margin, matching the Ctrl+1…9 shortcuts. Rows alternate background shading so items are easy to tell apart. Type icons, source app and time are not shown in the row. | M |
 | UI-4  | The list is virtualized, so 1000 rows with thumbnails scroll smoothly. | M |
-| UI-5  | Keyboard: Up/Down to move · Enter to paste · Shift+Enter to paste as plain text · Ctrl+1…9 to quick-paste items 1 to 9 · Delete to remove an item · Ctrl+P to pin or unpin · Esc to close. | M |
-| UI-6  | Mouse: double-click pastes; right-click opens a context menu (Paste, Paste as plain text, Copy only, Pin, Delete, Save image as…). | S |
-| UI-7  | Hovering over or pressing Space on an item opens a preview panel: full text, or the image at a larger size with its dimensions. | S |
+| UI-5  | Keyboard: Up/Down to move · Enter to paste · Shift+Enter to paste as plain text · Ctrl+1…9 to quick-paste items 1 to 9 · Delete to remove an item · Esc to close. | M |
+| UI-6  | Mouse: a single click pastes the item (as in Ditto); right-click opens a context menu (Paste, Paste as plain text, Copy only, Delete, Save image as…). | S |
+| UI-7  | Pressing Space on an item opens a preview: full text, or the image at a larger size, plus details (source app, time copied, size, image dimensions). | S |
 | UI-8  | The popup closes on Esc, when it loses focus, and after a paste. It is hidden rather than destroyed, so it reopens instantly. | M |
 | UI-9  | Light and dark themes that follow the Windows app theme. | C |
+| UI-10 | The popup can be resized, and it remembers its size between sessions. | S |
 
 ### 4.4 Paste
 
@@ -109,8 +120,8 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 | SRC-2 | Search is case-insensitive and diacritics-insensitive (for example, `zolw` matches `żółw`). | M |
 | SRC-3 | Multiple words are combined with AND, in any order. Text in quotes matches an exact phrase. | M |
 | SRC-4 | Matching text is highlighted in the preview. | S |
-| SRC-5 | Type filter chips (toggle by mouse or with Alt+1…4): **All · Text · Images · Files**. | M |
-| SRC-6 | Query prefixes that can be combined with free text: `type:image\|text\|file`, `app:<name>`, `pinned`. For images: `w>800`, `h<600`, `size>1mb`, `fmt:png\|dib`. | S |
+| SRC-5 | Type filters **All · Text · Images · Files**, set with Alt+1…4 or the `type:` prefix (SRC-6). No filter bar is shown. When a filter is active, a small label inside the search box shows it. | M |
+| SRC-6 | Query prefixes that can be combined with free text: `type:image\|text\|file`, `app:<name>`. For images: `w>800`, `h<600`, `size>1mb`, `fmt:png\|dib`. | S |
 | SRC-7 | Date filters: `today`, `yesterday`, `after:2026-12-01`, `before:...`. | C |
 | SRC-8 | Searching all 1000 items finishes in under 16 ms, so results update every frame while typing. Text is searched in memory; the full text index (SQLite FTS5) is used only if the history limit is raised a lot. | M |
 
@@ -118,7 +129,7 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 
 | ID    | Requirement | Pri |
 |-------|-------------|-----|
-| IMG-1 | Images appear as thumbnails, not as `CF_DIB`. The row also shows the dimensions, size and source app. | M |
+| IMG-1 | Images appear as a small thumbnail with a readable label such as `Image 1280×720`, instead of `CF_DIB`. The label is searchable, so typing `image` finds all images. | M |
 | IMG-2 | Image items are recognized whatever the source format (DIB, DIBV5, PNG, BITMAP) and normalized to a single "Image" type, while the original format is kept in metadata. | M |
 | IMG-3 | When pasted, an image is placed on the clipboard as both `PNG` and `CF_DIB` (plus `CF_DIBV5` with alpha), so it works in both old and new apps. | M |
 | IMG-4 | Thumbnails are decoded lazily and cached in memory (LRU) to keep memory use bounded. | M |
@@ -131,7 +142,7 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 | APP-1 | Runs as a tray app with no taskbar button. Tray menu: Show history · Pause/Resume · Settings · Clear history · About · Exit. | M |
 | APP-2 | Only one instance can run (named mutex). Starting a second instance tells the running one to show the popup. | M |
 | APP-3 | Start-with-Windows option (registry key `HKCU\…\Run`). | S |
-| APP-4 | Settings are stored in `%LOCALAPPDATA%\myDitto\settings.json`. They include: hotkey, max items, popup position, paste mode, excluded apps, size limits and autostart. | S |
+| APP-4 | Settings are stored in `%LOCALAPPDATA%\myDitto\settings.json`. They include: hotkey, max items, paste mode, excluded apps, size limits and autostart. | S |
 | APP-5 | A settings window to edit the options listed in APP-4. | S |
 | APP-6 | Rolling log file in `%LOCALAPPDATA%\myDitto\logs` for diagnostics. | S |
 
@@ -158,12 +169,12 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 │                                                                                          │
 │  ClipboardMonitor ──(item)──► CaptureService ──► HistoryRepository ─┬► SQLite (index)    │
 │  (msg-only HWND,               normalize, hash,        ▲            └► BlobStore (files) │
-│   WM_CLIPBOARDUPDATE)          dedupe, thumbnail       │ load / evict / pin              │
+│   WM_CLIPBOARDUPDATE)          dedupe, thumbnail       │ load / evict                    │
 │                                       │                │                                 │
 │                                       ▼                │                                 │
 │                              HistoryStore (in-memory list, 1000 items, search index)    │
 │                                       ▲                                                  │
-│  HotkeyService ──(Ctrl+`)──► PopupWindow (search box, filter chips, virtualized list)    │
+│  HotkeyService ──(Ctrl+`)──► PopupWindow (virtualized list, search box)                  │
 │  (RegisterHotKey)                     │                                                  │
 │                                       ▼                                                  │
 │                               PasteService (set clipboard, restore focus, SendInput)     │
@@ -205,7 +216,6 @@ ClipItem
   SourceApp     TEXT  NULL
   SourceTitle   TEXT  NULL
   SizeBytes     INTEGER
-  Pinned        INTEGER (0/1)
   ImgWidth      INTEGER NULL
   ImgHeight     INTEGER NULL
   ImgFormat     TEXT  NULL   -- original: PNG | DIBV5 | DIB | BITMAP
@@ -243,9 +253,9 @@ docs/
 | M0 | Skeleton | Repo, solution, tray icon, single instance, logging |
 | M1 | Capture & store | Clipboard listener, text, image and file capture, dedupe, hybrid store (SQLite + blob files), 1000-item limit |
 | M2 | Popup & paste | Hotkey, popup, virtualized list, keyboard navigation, paste into the previous window |
-| M3 | Search | Instant text search, diacritics folding, highlighting, type chips |
+| M3 | Search | Instant text search, diacritics folding, highlighting, type filters |
 | M4 | Images | Thumbnails, image metadata filters, multi-format paste, preview panel |
-| M5 | Polish | Settings window, autostart, pinning, excluded apps, themes, publish pipeline |
+| M5 | Polish | Settings window, autostart, excluded apps, themes, publish pipeline |
 | M6 | Extras | Ditto import, date filters, optional OCR |
 
 ## 8. Risks and notes
@@ -266,10 +276,17 @@ docs/
 
 ## 9. Open questions
 
-1. Should pinned items count toward the 1000 limit?
-2. Popup position: at the mouse cursor, at the text caret, or a fixed location on screen?
-3. Should items expire after some time (for example, 30 days), in addition to the count limit?
-4. Is importing existing Ditto history needed for v1?
+None at the moment.
+
+### Decisions
+
+| Date       | Question | Decision |
+|------------|----------|----------|
+| 2026-12-10 | Popup position | For now, centered on the active monitor (UI-2). Opening at the cursor or caret may come later. |
+| 2026-12-10 | Time-based expiry in addition to the count limit | No. Only the count limit applies (STO-2). |
+| 2026-12-10 | Import existing Ditto history in v1 | No. STO-7 is deferred until after v1. |
+| 2026-12-10 | Popup look | Minimal, Ditto-like list: content-only rows, search box at the bottom, single click pastes, no toolbar or filter bar (see Design principles in §2). |
+| 2026-12-10 | Pinned items and the 1000 limit | Pinning is dropped for now (STO-4 removed), so the question no longer applies. |
 
 ## 10. Future ideas
 
@@ -277,3 +294,5 @@ docs/
 - Groups and folders, and saved snippets.
 - Paste transformations: trim, change case, strip formatting.
 - Encrypted history database.
+- Pinning: keep chosen items permanently, never evicted (similar to Ditto's "Never auto delete" and sticky clips).
+- Configurable popup position: at the mouse cursor or at the text caret.
