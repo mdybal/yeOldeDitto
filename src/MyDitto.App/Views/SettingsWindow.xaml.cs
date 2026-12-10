@@ -25,6 +25,13 @@ public partial class SettingsWindow : Window
         MaxImageBox.Text = settings.MaxImageMB.ToString();
         ExcludedBox.Text = string.Join(Environment.NewLine, settings.ExcludedApps);
         AutostartBox.IsChecked = settings.StartWithWindows;
+        if (AppPaths.IsPortable)
+        {
+            // APP-7: the Run entry points at this copy; it is updated each time myDitto starts.
+            AutostartBox.Content = "Start with Windows (from this folder)";
+            AutostartBox.ToolTip = "Registers this copy of myDitto.exe for the current Windows user. " +
+                                   "If you move the folder, start myDitto once to update the entry.";
+        }
     }
 
     /// <summary>The edited settings, or null if the window was cancelled.</summary>

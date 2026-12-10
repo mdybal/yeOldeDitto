@@ -75,6 +75,7 @@ public sealed class AppHost : IDisposable
         _popup.Prepare(); // pre-create so the hotkey shows it instantly (PERF-1)
 
         RegisterHotkey(Settings.Hotkey, notify: true);
+        // Re-applied at every start so the Run entry follows a portable copy that was moved.
         if (Settings.StartWithWindows) Autostart.Apply(true);
 
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
@@ -255,7 +256,7 @@ public sealed class AppHost : IDisposable
         var version = typeof(AppHost).Assembly.GetName().Version;
         MessageBox.Show(
             $"myDitto {version?.ToString(3)}\n\nA fast clipboard history for Windows.\n" +
-            $"Press {HotkeyText.Format(Settings.Hotkey)} to open the history.\n\nData folder:\n{AppPaths.DataDir}",
+            $"Press {HotkeyText.Format(Settings.Hotkey)} to open the history.\n\n{(AppPaths.IsPortable ? "Portable mode. " : "")}Data folder:\n{AppPaths.DataDir}",
             "About myDitto", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 

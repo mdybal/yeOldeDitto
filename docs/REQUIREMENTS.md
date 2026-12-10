@@ -49,7 +49,7 @@ else. It doesn't have to match Ditto exactly, but these come first, in this orde
 | Tray icon       | `H.NotifyIcon.Wpf` (or WinForms `NotifyIcon` interop)                  |
 | Win32 interop   | P/Invoke (`AddClipboardFormatListener`, `RegisterHotKey`, `SendInput`) |
 | Storage         | Hybrid: SQLite (`Microsoft.Data.Sqlite`) for the index and small payloads, plus content-addressed blob files for large payloads |
-| Distribution    | Self-contained single-file `win-x64` publish with ReadyToRun          |
+| Distribution    | Self-contained single-file `win-x64` publish with ReadyToRun, shipped as a portable zip (exe + `data` folder, APP-7) |
 
 ## 4. Functional requirements
 
@@ -145,6 +145,7 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 | APP-4 | Settings are stored in `%LOCALAPPDATA%\myDitto\settings.json`. They include: hotkey, max items, paste mode, excluded apps, size limits and autostart. | S |
 | APP-5 | A settings window to edit the options listed in APP-4. | S |
 | APP-6 | Rolling log file in `%LOCALAPPDATA%\myDitto\logs` for diagnostics. | S |
+| APP-7 | Portable mode: if a `data` folder exists next to `myDitto.exe` and is writable, all data (history database, blobs, settings, logs) is stored there instead of `%LOCALAPPDATA%\myDitto`. The distribution zip ships the exe together with an empty `data` folder. | S |
 
 ## 5. Non-functional requirements
 
@@ -287,6 +288,7 @@ None at the moment.
 | 2026-12-10 | Import existing Ditto history in v1 | No. STO-7 is deferred until after v1. |
 | 2026-12-10 | Popup look | Minimal, Ditto-like list: content-only rows, search box at the bottom, single click pastes, no toolbar or filter bar (see Design principles in §2). |
 | 2026-12-10 | Pinned items and the 1000 limit | Pinning is dropped for now (STO-4 removed), so the question no longer applies. |
+| 2026-12-10 | Portable mode trigger | A `data` folder next to the exe switches on portable mode; no separate marker file (APP-7). |
 
 ## 10. Future ideas
 

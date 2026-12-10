@@ -25,7 +25,9 @@ public partial class App : Application
         }
 
         Log.Init(AppPaths.Logs);
-        Log.Info($"myDitto {typeof(App).Assembly.GetName().Version} starting");
+        Log.Info($"myDitto {typeof(App).Assembly.GetName().Version} starting " +
+                 $"({(AppPaths.IsPortable ? "portable" : "installed")}, data in {AppPaths.DataDir})");
+        if (AppPaths.PortableFallbackReason != null) Log.Warn(AppPaths.PortableFallbackReason);
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             Log.Error("Unhandled exception", args.ExceptionObject as Exception);

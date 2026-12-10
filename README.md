@@ -24,3 +24,19 @@ C# · .NET 8 · WPF · SQLite
 ```powershell
 dotnet build
 ```
+
+## Portable distribution
+
+```powershell
+.\scripts\package.ps1
+```
+
+This creates `artifacts\myDitto-<version>-win-x64.zip` containing one self-contained `myDitto.exe` (no .NET install needed) and a `data` folder:
+
+```
+myDitto\
+  myDitto.exe
+  data\
+```
+
+When a `data` folder sits next to `myDitto.exe`, myDitto runs in portable mode and keeps its history, settings and logs there. Copy the whole folder to move it to another PC. Without a `data` folder, data goes to `%LOCALAPPDATA%\myDitto`.
