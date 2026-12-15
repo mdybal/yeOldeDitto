@@ -43,6 +43,10 @@ public sealed class AppHost : IDisposable
 
     public void Start()
     {
+        // PERF: an idle tray app is otherwise put into Efficiency mode, which makes the hotkey and paste lag.
+        if (!PowerThrottling.Disable())
+            Log.Warn($"Could not opt out of power throttling (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+
         // Load metadata, previews and thumbnails only (STO-11); payloads stay on disk.
         var items = StorageWorker.Run(() =>
         {

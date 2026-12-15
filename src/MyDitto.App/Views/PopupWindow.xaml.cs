@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -9,6 +10,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MyDitto.App.Services;
 using MyDitto.Core;
 using MyDitto.Native;
@@ -22,6 +24,7 @@ namespace MyDitto.App.Views;
 public partial class PopupWindow : Window
 {
     private const int PreviewMaxChars = 200_000;
+    private const long SlowShowMs = 250;
     private readonly AppHost _host;
     private IntPtr _target;
     private ClipKind? _typeFilter;
@@ -46,6 +49,7 @@ public partial class PopupWindow : Window
             if (_suppressHide == 0 && IsVisible) HidePopup(); // UI-8
         };
         PreviewKeyDown += OnPreviewKeyDown;
+        List.SelectionChanged += (_, _) => _host.Paste.Prefetch(Selected?.Item);
         Closing += (_, e) =>
         {
             e.Cancel = true;
@@ -64,6 +68,7 @@ public partial class PopupWindow : Window
 
     public void ShowPopup(IntPtr target)
     {
+        var sw = Stopwatch.StartNew();
         _target = target;
         _typeFilter = null;
         _navigating = false;
@@ -80,12 +85,20 @@ public partial class PopupWindow : Window
         SearchBox.Focus();
         Keyboard.Focus(SearchBox);
         if (_rows.Count > 0) List.ScrollIntoView(_rows[0]);
+        _host.Paste.Prefetch(Selected?.Item);
+        // ContextIdle runs after the first frame has been rendered.
+        Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            if (sw.ElapsedMilliseconds >= SlowShowMs)
+                Log.Info($"Slow popup show: {sw.ElapsedMilliseconds} ms ({_rows.Count} rows)");
+        });
     }
 
     public void HidePopup()
     {
         if (!IsVisible) return;
         ClosePreview();
+        _host.Paste.ClearPrefetch();
         if (ActualWidth > 0 && ActualHeight > 0)
             _host.SavePopupSize(ActualWidth, ActualHeight); // UI-10
         Hide();
@@ -278,10 +291,11 @@ public partial class PopupWindow : Window
         var row = Selected;
         if (row == null) return;
         var target = _target;
+        var prefetched = _host.Paste.TakePrefetch(row.Item);
         HidePopup();
         try
         {
-            await _host.Paste.PasteAsync(row.Item, action, target);
+            await _host.Paste.PasteAsync(row.Item, action, target, prefetched);
         }
         catch (Exception ex)
         {
