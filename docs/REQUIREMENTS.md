@@ -64,7 +64,7 @@ Priority: **M** = must have (MVP), **S** = should have, **C** = could have.
 | CAP-3 | Also store rich formats when present (`HTML Format`, `Rich Text Format`) so a later paste keeps formatting. | S |
 | CAP-4 | Record metadata for each item: timestamp, source process name and window title (from `GetClipboardOwner`, falling back to the foreground window), content type, and size in bytes. Images also record width, height and source format. | M |
 | CAP-5 | De-duplicate: if the new content matches an existing item (by content hash), move that item to the top and update its timestamp instead of adding a copy. | M |
-| CAP-6 | Respect privacy markers. Skip content that carries `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0` or `Clipboard Viewer Ignore` (these are used by password managers). | M |
+| CAP-6 | Respect privacy markers. Skip content that carries `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0` or `Clipboard Viewer Ignore` (these are used by password managers). Exception: `CanIncludeInClipboardHistory = 0` set by a Chromium browser (Chrome, Edge, Brave, Vivaldi, Opera) marks an incognito copy, which is captured like any other. | M |
 | CAP-7 | Ignore clipboard changes that myDitto makes itself while pasting. | M |
 | CAP-8 | Tray menu option to pause and resume monitoring. | S |
 | CAP-9 | Configurable list of excluded applications (by process name). | S |

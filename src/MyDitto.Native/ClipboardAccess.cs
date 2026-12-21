@@ -115,7 +115,10 @@ public static class ClipboardAccess
             if (ids.TryGetValue("CanIncludeInClipboardHistory", out var canInclude))
             {
                 var flag = ReadGlobal(canInclude, 64);
-                if (flag is { Length: >= 4 } && BitConverter.ToInt32(flag, 0) == 0)
+                // Chromium browsers mark incognito copies with this flag alone; those are captured like any
+                // other copy. Their password copies carry ExcludeClipboardContentFromMonitorProcessing instead.
+                if (flag is { Length: >= 4 } && BitConverter.ToInt32(flag, 0) == 0 &&
+                    !IsChromiumBrowser(snap.Owner))
                 {
                     snap.IsPrivate = true;
                     return snap;
@@ -136,6 +139,17 @@ public static class ClipboardAccess
         {
             Win32.CloseClipboard();
         }
+    }
+
+    private static readonly HashSet<string> ChromiumBrowsers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "chrome", "msedge", "brave", "vivaldi", "opera",
+    };
+
+    private static bool IsChromiumBrowser(IntPtr owner)
+    {
+        var name = WindowHelper.GetProcessName(owner);
+        return name != null && ChromiumBrowsers.Contains(name);
     }
 
     private static byte[]? ReadGlobal(uint format, long limit) => ReadGlobal(format, limit, out _);
